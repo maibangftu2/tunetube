@@ -85,8 +85,9 @@ const CMS = {
                 
                 // Spotify embed
                 const spotifyIframe = document.querySelector('.spotify-embed iframe');
-                if (spotifyIframe && c.forLabels.spotifyEmbed) {
-                    spotifyIframe.src = c.forLabels.spotifyEmbed;
+                const safeSpotify = this.sanitizeUrl(c.forLabels.spotifyEmbed);
+                if (spotifyIframe && safeSpotify) {
+                    spotifyIframe.src = safeSpotify;
                 }
 
                 // Dynamic rebuild of artist grid from content.json
@@ -96,9 +97,11 @@ const CMS = {
                         const cardClasses = ['artist-card-large', 'artist-card-small', 'artist-card-medium', 'artist-card-dark', 'artist-card-promo'];
                         artistGrid.innerHTML = '';
                         c.forLabels.images.forEach((img, i) => {
+                            const safeImg = this.sanitizeUrl(img);
+                            if (!safeImg) return;
                             const div = document.createElement('div');
                             div.className = `artist-card ${cardClasses[i] || 'artist-card-large'}`;
-                            div.innerHTML = `<img src="${this.escapeHtml(img)}" alt="Artist ${i + 1}">`;
+                            div.innerHTML = `<img src="${this.escapeHtml(safeImg)}" alt="Artist ${i + 1}">`;
                             artistGrid.appendChild(div);
                         });
                     }
@@ -131,9 +134,11 @@ const CMS = {
                         ];
                         const isMobile = window.innerWidth <= 768;
                         c.forBrands.images.forEach((img, i) => {
+                            const safeImg = this.sanitizeUrl(img);
+                            if (!safeImg) return;
                             const div = document.createElement('div');
                             div.className = `brand-photo brand-photo-${i + 1}`;
-                            div.innerHTML = `<img src="${this.escapeHtml(img)}" alt="Brand ${i + 1}">`;
+                            div.innerHTML = `<img src="${this.escapeHtml(safeImg)}" alt="Brand ${i + 1}">`;
                             // Apply inline transforms on mobile for collage effect
                             if (isMobile && mobileTransforms[i]) {
                                 div.style.transform = mobileTransforms[i];
@@ -196,12 +201,23 @@ const CMS = {
 
     setLink(selector, href) {
         const el = document.querySelector(selector);
-        if (el && href) el.href = href;
+        const safeHref = this.sanitizeUrl(href);
+        if (el && safeHref) el.href = safeHref;
     },
 
     setImage(selector, src) {
         const el = document.querySelector(selector);
-        if (el && src) el.src = src;
+        const safeSrc = this.sanitizeUrl(src);
+        if (el && safeSrc) el.src = safeSrc;
+    },
+
+    sanitizeUrl(url) {
+        if (typeof url !== 'string') return '';
+        const trimmed = url.trim();
+        if (!trimmed) return '';
+        if (/^(https?:\/\/|\/|\.\/|\.\.\/|#)/i.test(trimmed)) return trimmed;
+        if (/^[a-z][a-z0-9+.-]*:/i.test(trimmed)) return '';
+        return trimmed;
     },
 
     escapeHtml(str) {
